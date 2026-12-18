@@ -1,0 +1,24 @@
+# Secrets / environment
+.env
+
+# Python virtual environment & bytecode
+.venv/
+__pycache__/
+*.py[cod]
+*.pyc
+.pytest_cache/
+
+# Downloaded models & runtime artifacts
+models/
+temp/
+debug/
+output/
+outputs/
+
+# Local media & generated lyrics
+*.lrc
+*.mp3
+*.wav
+*.flac
+*.m4a
+*.ogg

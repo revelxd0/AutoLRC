@@ -1,0 +1,15 @@
+# Install PyTorch CUDA 12.8 FIRST into .venv:
+#   .venv\Scripts\pip install torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cu128
+#
+# Then install these dependencies:
+gradio>=5.0.0
+mutagen>=1.47.0
+google-genai>=1.0.0
+python-dotenv>=1.0.0
+requests>=2.32.0
+lyricsgenius>=3.1.0
+audio-separator>=0.30.0
+stable-ts>=2.19.0
+faster-whisper>=1.1.0
+audioread>=3.0.0
+pytest>=8.0.0
