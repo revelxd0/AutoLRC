@@ -1,5 +1,3 @@
-```markdown
-
 \# AutoLRC Studio
 
 
@@ -82,13 +80,11 @@ Create a `.env` file in the project root (or copy `.env.example` to `.env`). You
 
 ```bash
 
-git clone \[https://github.com/YOUR\_USERNAME/AutoLRC.git](https://github.com/YOUR\_USERNAME/AutoLRC.git)
+git clone \[https://github.com/revelxd0/AutoLRC.git](https://github.com/revelxd0/AutoLRC.git)
 
 cd AutoLRC
 
 python -m venv .venv
-
-
 
 ```
 
@@ -96,49 +92,33 @@ python -m venv .venv
 
 Activate the virtual environment and install dependencies:
 
+\- \*\*Windows:\*\*
 
+&#x20; ```powershell
 
-\* \*\*Windows:\*\*
+&#x20; .venv\\Scripts\\activate
 
-```powershell
+&#x20; pip install -r requirements.txt
 
-.venv\\Scripts\\activate
+&#x20; ```
 
-pip install -r requirements.txt
+\- \*\*Linux/macOS:\*\*
 
+&#x20; ```bash
 
+&#x20; source .venv/bin/activate
 
-```
+&#x20; pip install -r requirements.txt
 
-
-
-
-
-\* \*\*Linux/macOS:\*\*
-
-```bash
-
-source .venv/bin/activate
-
-pip install -r requirements.txt
-
-
-
-```
-
-
-
-
+&#x20; ```
 
 
 
 Copy `.env.example` to `.env`, add your `GEMINI\_API\_KEY`, and launch the app:
 
+\- \*\*Windows:\*\* run `run.bat` (or `python app.py`)
 
-
-\* \*\*Windows:\*\* run `run.bat` (or `python app.py`)
-
-\* \*\*Linux/macOS:\*\* `python app.py`
+\- \*\*Linux/macOS:\*\* `python app.py`
 
 
 
@@ -149,6 +129,8 @@ Copy `.env.example` to `.env`, add your `GEMINI\_API\_KEY`, and launch the app:
 \---
 
 
+
+<a name="русский"></a>
 
 \## Русский
 
@@ -180,13 +162,13 @@ Copy `.env.example` to `.env`, add your `GEMINI\_API\_KEY`, and launch the app:
 
 
 
-\* \*\*ОС:\*\* Windows 10/11 (на Linux тоже должно работать)
+\- \*\*ОС:\*\* Windows 10/11 (на Linux тоже должно работать)
 
-\* \*\*Python:\*\* 3.10+
+\- \*\*Python:\*\* 3.10+
 
-\* \*\*FFmpeg:\*\* установлен и добавлен в `PATH`
+\- \*\*FFmpeg:\*\* установлен и добавлен в `PATH`
 
-\* \*\*Видеокарта (рекомендуется):\*\* NVIDIA с поддержкой CUDA
+\- \*\*Видеокарта (рекомендуется):\*\* NVIDIA с поддержкой CUDA
 
 
 
@@ -200,7 +182,7 @@ Copy `.env.example` to `.env`, add your `GEMINI\_API\_KEY`, and launch the app:
 
 | Ключ | Обязателен | Зачем нужен | Где получить |
 
-| --- | --- | --- | --- |
+|---|---|---|---|
 
 | `GEMINI\_API\_KEY` | \*\*Да\*\* | Очистка, форматирование и проверка итогового LRC через Gemini | \[Google AI Studio](https://aistudio.google.com/app/apikey) (есть бесплатный лимит) |
 
@@ -218,13 +200,11 @@ Copy `.env.example` to `.env`, add your `GEMINI\_API\_KEY`, and launch the app:
 
 ```bash
 
-git clone \[https://github.com/YOUR\_USERNAME/AutoLRC.git](https://github.com/YOUR\_USERNAME/AutoLRC.git)
+git clone \[https://github.com/revelxd0/AutoLRC.git](https://github.com/revelxd0/AutoLRC.git)
 
 cd AutoLRC
 
 python -m venv .venv
-
-
 
 ```
 
@@ -232,55 +212,35 @@ python -m venv .venv
 
 Активируй окружение и поставь зависимости:
 
+\- \*\*Windows:\*\*
 
+&#x20; ```powershell
 
-\* \*\*Windows:\*\*
+&#x20; .venv\\Scripts\\activate
 
-```powershell
+&#x20; pip install -r requirements.txt
 
-.venv\\Scripts\\activate
+&#x20; ```
 
-pip install -r requirements.txt
+\- \*\*Linux/macOS:\*\*
 
+&#x20; ```bash
 
+&#x20; source .venv/bin/activate
 
-```
+&#x20; pip install -r requirements.txt
 
-
-
-
-
-\* \*\*Linux/macOS:\*\*
-
-```bash
-
-source .venv/bin/activate
-
-pip install -r requirements.txt
-
-
-
-```
-
-
-
-
+&#x20; ```
 
 
 
 Скопируй `.env.example` в `.env`, впиши свой `GEMINI\_API\_KEY` и запусти:
 
+\- \*\*Windows:\*\* `run.bat` (или `python app.py`)
 
-
-\* \*\*Windows:\*\* `run.bat` (или `python app.py`)
-
-\* \*\*Linux/macOS:\*\* `python app.py`
+\- \*\*Linux/macOS:\*\* `python app.py`
 
 
 
 > \*\*Примечание:\*\* При первом запуске модели `BS-RoFormer` (\~640 МБ) и `faster-whisper large-v3-turbo` (\~1.5 ГБ) один раз скачаются в папку `models/` и сохранятся локально.
-
-
-
-```
 
