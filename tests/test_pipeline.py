@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from pipeline.align import SegmentTiming, WordTiming, segments_to_lrc
+from pipeline.align import SegmentTiming, WordTiming, segments_to_lrc, select_align_config
 from pipeline.genius import clean_genius_text
 from pipeline.llm_fix import FALLBACK_MODELS, generate_with_fallback
 from pipeline.lrc_utils import clean_and_validate_lrc, lrc_to_plain_lyrics
@@ -175,6 +175,34 @@ class TestBreakDetection:
         assert "[00:07.00]" in validated.splitlines()
         plain = lrc_to_plain_lyrics(validated)
         assert plain.splitlines() == ["Первая строка", "Вторая строка", "После проигрыша"]
+
+
+class TestAlignConfig:
+    def test_gpu_standard_mode(self) -> None:
+        assert select_align_config("large-v3-turbo", fast_cpu_mode=False, cuda_available=True) == (
+            "cuda",
+            "int8_float16",
+            "large-v3-turbo",
+        )
+
+    def test_gpu_manual_fast_cpu_mode(self) -> None:
+        assert select_align_config("large-v3-turbo", fast_cpu_mode=True, cuda_available=True) == (
+            "cpu",
+            "int8",
+            "small",
+        )
+
+    def test_cpu_auto_fallback_and_explicit_model(self) -> None:
+        assert select_align_config("large-v3-turbo", fast_cpu_mode=False, cuda_available=False) == (
+            "cpu",
+            "int8",
+            "small",
+        )
+        assert select_align_config("medium", fast_cpu_mode=False, cuda_available=False) == (
+            "cpu",
+            "int8",
+            "medium",
+        )
 
 
 class TestLrclibPow:

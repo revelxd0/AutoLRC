@@ -9,6 +9,8 @@
 
 A local web studio for generating accurate **Enhanced LRC** (word-level) and **Standard LRC** (line-level) synchronized lyrics and publishing them directly to [lrclib.net](https://lrclib.net).
 
+> **No NVIDIA GPU? No problem!** AutoLRC Studio includes an automatic **Fast / CPU Mode** that skips heavy vocal separation and switches Whisper to a lightweight `small` (`int8`) model so 2–3 minute tracks still finish quickly on a regular CPU. You can also toggle it manually for quick drafts. See **[Fast / CPU Mode details](#fast-cpu-mode-en)** below.
+
 ### How It Works
 
 1. **Audio Ingestion (`FFmpeg`)** — Converts uploaded audio (`.mp3`, `.flac`, `.wav`, `.m4a`, `.ogg`) to a clean WAV file.
@@ -24,6 +26,13 @@ A local web studio for generating accurate **Enhanced LRC** (word-level) and **S
 - **Python:** 3.10+
 - **FFmpeg:** Installed and available in `PATH`
 - **GPU (recommended):** NVIDIA GPU with CUDA support (models run significantly faster than on CPU)
+
+<a name="fast-cpu-mode-en"></a>
+### Fast / CPU Mode (No GPU or Quick Drafts)
+
+- **Automatic on CPU:** If no CUDA-capable NVIDIA GPU is detected, the app automatically switches to `device="cpu"`, `compute_type="int8"`, Whisper `small`, and disables `BS-RoFormer` vocal separation by default.
+- **Manual toggle on GPU:** Even with a GPU, you can turn on **Fast / CPU Mode** in the UI to skip vocal separation and use `small` (`int8`) when you just need a quick draft in under a minute and don't need maximum precision.
+- **Trade-off:** Forced alignment (`model.align()`) with manual reference lyrics usually works well without vocal separation on clean tracks, though very noisy/heavy mixes may benefit from enabling `BS-RoFormer` (expect several minutes per track on CPU).
 
 ### API Keys
 
@@ -69,6 +78,8 @@ Copy `.env.example` to `.env`, add your `GEMINI_API_KEY`, and launch the app:
 
 Локальная веб-студия для автоматического создания точных синхронизированных текстов песен в форматах **Enhanced LRC** (по словам) и **Standard LRC** (по строкам) с возможностью прямой публикации на [lrclib.net](https://lrclib.net).
 
+> **Нет видеокарты NVIDIA? Не проблема!** В AutoLRC Studio есть автоматический **Быстрый режим / CPU**: он отключает тяжёлое разделение вокала и переключает Whisper на лёгкую модель `small` (`int8`), чтобы треки на 2–3 минуты быстро обрабатывались даже на обычном процессоре. Этот же режим можно включать вручную для быстрых черновиков. Подробности — в разделе **[Быстрый режим / CPU](#fast-cpu-mode-ru)** ниже.
+
 ### Как это работает
 
 1. **Подготовка аудио (`FFmpeg`)** — конвертирует загруженный файл (`.mp3`, `.flac`, `.wav`, `.m4a`, `.ogg`) в WAV.
@@ -84,6 +95,13 @@ Copy `.env.example` to `.env`, add your `GEMINI_API_KEY`, and launch the app:
 - **Python:** 3.10+
 - **FFmpeg:** установлен и добавлен в `PATH`
 - **Видеокарта (рекомендуется):** NVIDIA с поддержкой CUDA
+
+<a name="fast-cpu-mode-ru"></a>
+### Быстрый режим / CPU (без видеокарты или для черновиков)
+
+- **Автоматически на CPU:** Если видеокарта NVIDIA с поддержкой CUDA не найдена, приложение само переключается на `device="cpu"`, `compute_type="int8"`, модель Whisper `small` и по умолчанию отключает изоляцию вокала `BS-RoFormer`.
+- **Ручной переключатель на GPU:** Даже если видеокарта есть, **Быстрый режим / CPU** можно включить вручную прямо в интерфейсе — это удобно, чтобы быстро прогнать трек за минуту, когда супер-точность не критична.
+- **Компромисс:** Принудительное выравнивание (`model.align()`) с ручным текстом обычно хорошо работает и без разделения вокала на чистых треках, но на очень шумных или перегруженных миксах лучше включить `BS-RoFormer` (на процессоре это может занять несколько минут на трек).
 
 ### API-ключи
 

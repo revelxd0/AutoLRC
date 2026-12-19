@@ -12,9 +12,10 @@ from typing import Optional
 from urllib.parse import quote
 
 import gradio as gr
+import torch
 from dotenv import load_dotenv
 
-from pipeline.align import WHISPER_MODELS, segments_to_lrc, transcribe_and_align
+from pipeline.align import WHISPER_MODELS, segments_to_lrc, select_align_config, transcribe_and_align
 from pipeline.audio import TEMP_DIR, cleanup_temp_dir, convert_to_wav, ensure_temp_dir, extract_metadata
 from pipeline.genius import fetch_genius_lyrics
 from pipeline.llm_fix import FALLBACK_MODELS, check_truncation_warning, fix_and_assemble_lrc
@@ -71,6 +72,18 @@ I18N: dict[str, dict[str, str]] = {
         "vocal_bs": "BS-RoFormer (max quality, PyTorch)",
         "vocal_htdemucs": "HTDemucs FT (lighter/faster, PyTorch)",
         "skip_sep": "Skip vocal separation (for clean vocals / acapella)",
+        "fast_cpu": "Fast / CPU Mode (skip vocal separation, use Whisper small int8)",
+        "cpu_notice": (
+            "> ⚠️ **CUDA GPU not detected** — Fast / CPU Mode was enabled automatically "
+            "(vocal separation off, Whisper `small` `int8`). You can still change options manually."
+        ),
+        "fast_mode_log": (
+            "Execution profile: Fast / CPU Mode (device={device}, compute_type={compute_type}, "
+            "model={model}, vocal_separation=off)."
+        ),
+        "gpu_mode_log": (
+            "Execution profile: GPU Mode (device={device}, compute_type={compute_type}, model={model})."
+        ),
         "save_debug": "Save debug files (debug/)",
         "api_accordion": "API keys (optional, override .env)",
         "gemini_ph": "Leave empty to use GEMINI_API_KEY from .env",
@@ -146,6 +159,18 @@ I18N: dict[str, dict[str, str]] = {
         "vocal_bs": "BS-RoFormer (макс. качество, PyTorch)",
         "vocal_htdemucs": "HTDemucs FT (легче/быстрее, PyTorch)",
         "skip_sep": "Пропустить разделение вокала (для чистого вокала / акапеллы)",
+        "fast_cpu": "Быстрый режим / CPU (без разделения вокала, Whisper small int8)",
+        "cpu_notice": (
+            "> ⚠️ **Видеокарта NVIDIA (CUDA) не найдена** — автоматически включён Быстрый режим / CPU "
+            "(без разделения вокала, Whisper `small` `int8`). При желании параметры можно изменить вручную."
+        ),
+        "fast_mode_log": (
+            "Профиль запуска: Быстрый режим / CPU (device={device}, compute_type={compute_type}, "
+            "модель={model}, разделение вокала=выкл)."
+        ),
+        "gpu_mode_log": (
+            "Профиль запуска: GPU (device={device}, compute_type={compute_type}, модель={model})."
+        ),
         "save_debug": "Сохранять отладочные файлы (debug/)",
         "api_accordion": "API-ключи (опционально, переопределяют .env)",
         "gemini_ph": "Оставьте пустым для использования ключа из .env",
@@ -456,6 +481,14 @@ def _save_lrc_file(lrc_text: Optional[str], artist: Optional[str], track: Option
     return str(out_path)
 
 
+def on_fast_cpu_toggle(enabled: bool) -> tuple[object, object]:
+    """Automatically switch vocal separation and Whisper model when toggling Fast / CPU Mode."""
+    if enabled:
+        return gr.update(value=True), gr.update(value="small")
+    has_cuda = torch.cuda.is_available()
+    return gr.update(value=not has_cuda), gr.update(value="large-v3-turbo" if has_cuda else "small")
+
+
 def run_pipeline(
     audio_file: Optional[str],
     track_name: Optional[str],
@@ -465,6 +498,7 @@ def run_pipeline(
     language_code: str,
     mode_value: str,
     whisper_model: str,
+    fast_cpu_mode: bool,
     skip_separation: bool,
     vocal_model_file: str,
     save_debug: bool,
@@ -497,6 +531,16 @@ def run_pipeline(
     model_file = vocal_model_file if vocal_model_file in VOCAL_MODEL_FILES else VOCAL_MODEL_FILES[0]
     api_key = (gemini_key_override or "").strip() or (os.getenv("GEMINI_API_KEY") or "").strip()
 
+    device, compute_type, resolved_model = select_align_config(
+        model_name=whisper_model,
+        fast_cpu_mode=bool(fast_cpu_mode),
+    )
+    effective_skip_sep = bool(skip_separation or fast_cpu_mode)
+    if fast_cpu_mode or device == "cpu":
+        log(tr(ui_lang, "fast_mode_log", device=device, compute_type=compute_type, model=resolved_model))
+    else:
+        log(tr(ui_lang, "gpu_mode_log", device=device, compute_type=compute_type, model=resolved_model))
+
     debug_dir: Optional[Path] = None
     if save_debug:
         folder_name = _sanitize_filename(
@@ -515,7 +559,7 @@ def run_pipeline(
         target_audio = wav_path
 
         # Stage 2: Optional vocal isolation on GPU
-        if skip_separation:
+        if effective_skip_sep:
             log(tr(ui_lang, "stage_2_skip"))
             yield state()
         else:
@@ -535,13 +579,14 @@ def run_pipeline(
             yield state()
 
         # Stage 3: Word-level transcription & forced alignment
-        log(tr(ui_lang, "stage_3", model=whisper_model, lang=language))
+        log(tr(ui_lang, "stage_3", model=resolved_model, lang=language))
         yield state()
         segments = transcribe_and_align(
             target_audio,
             model_name=whisper_model,
             language=language,
             reference_lyrics=reference_lyrics or "",
+            fast_cpu_mode=bool(fast_cpu_mode),
             progress_cb=log,
         )
         if not segments:
@@ -669,6 +714,8 @@ def on_ui_lang_change(
         gr.update(label=tr(ui_lang, "mode_label"), choices=_mode_choices(ui_lang), value=cur_mode),
         gr.update(label=tr(ui_lang, "whisper_label")),
         gr.update(label=tr(ui_lang, "vocal_model_label"), choices=_vocal_model_choices(ui_lang), value=cur_vocal_model),
+        gr.update(label=tr(ui_lang, "fast_cpu")),
+        gr.update(value=tr(ui_lang, "cpu_notice")),
         gr.update(label=tr(ui_lang, "skip_sep")),
         gr.update(label=tr(ui_lang, "save_debug")),
         gr.update(label=tr(ui_lang, "api_accordion")),
@@ -690,6 +737,10 @@ def on_ui_lang_change(
 def build_ui() -> gr.Blocks:
     """Create and configure the Gradio Blocks web application."""
     lang = DEFAULT_UI_LANG
+    has_cuda = torch.cuda.is_available()
+    default_fast_cpu = not has_cuda
+    default_whisper = "small" if default_fast_cpu else "large-v3-turbo"
+
     with gr.Blocks(title="Local Auto-LRC Studio") as demo:
         with gr.Row():
             with gr.Column(scale=4):
@@ -700,6 +751,8 @@ def build_ui() -> gr.Blocks:
                     choices=[UI_LANG_EN, UI_LANG_RU],
                     value=DEFAULT_UI_LANG,
                 )
+
+        cpu_notice_md = gr.Markdown(tr(lang, "cpu_notice"), visible=default_fast_cpu)
 
         with gr.Row():
             # Left Column: Inputs & Controls
@@ -738,7 +791,7 @@ def build_ui() -> gr.Blocks:
                     whisper_dropdown = gr.Dropdown(
                         label=tr(lang, "whisper_label"),
                         choices=WHISPER_MODELS,
-                        value="large-v3-turbo",
+                        value=default_whisper,
                     )
                     vocal_model_dropdown = gr.Dropdown(
                         label=tr(lang, "vocal_model_label"),
@@ -746,9 +799,13 @@ def build_ui() -> gr.Blocks:
                         value=VOCAL_MODEL_FILES[0],
                     )
 
+                fast_cpu_checkbox = gr.Checkbox(
+                    label=tr(lang, "fast_cpu"),
+                    value=default_fast_cpu,
+                )
                 skip_sep_checkbox = gr.Checkbox(
                     label=tr(lang, "skip_sep"),
-                    value=False,
+                    value=default_fast_cpu,
                 )
                 save_debug_checkbox = gr.Checkbox(
                     label=tr(lang, "save_debug"),
@@ -827,6 +884,8 @@ def build_ui() -> gr.Blocks:
                 mode_radio,
                 whisper_dropdown,
                 vocal_model_dropdown,
+                fast_cpu_checkbox,
+                cpu_notice_md,
                 skip_sep_checkbox,
                 save_debug_checkbox,
                 api_accordion,
@@ -867,6 +926,12 @@ def build_ui() -> gr.Blocks:
             outputs=[download_file],
         )
 
+        fast_cpu_checkbox.change(
+            fn=on_fast_cpu_toggle,
+            inputs=[fast_cpu_checkbox],
+            outputs=[skip_sep_checkbox, whisper_dropdown],
+        )
+
         run_btn.click(
             fn=run_pipeline,
             inputs=[
@@ -878,6 +943,7 @@ def build_ui() -> gr.Blocks:
                 language_dropdown,
                 mode_radio,
                 whisper_dropdown,
+                fast_cpu_checkbox,
                 skip_sep_checkbox,
                 vocal_model_dropdown,
                 save_debug_checkbox,
